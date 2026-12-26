@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
+import api from "./api";
 function App() {
     const [data, setData] = useState([]);
     const [inputValue, setInputValue] = useState("");
@@ -7,7 +8,7 @@ function App() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [deletingId, setDeletingId] = useState(null)
-    
+
     useEffect(() => {
 
         const controller = new AbortController();
@@ -16,23 +17,13 @@ function App() {
             try {
                 setIsLoading(true);
                 setError(null);
-                const res = await axios.get("https://jsonplaceholder.typicode.com/users", {
+                const res = await api.get("/users", {
                     signal: controller.signal,
                 });
                 setData(res.data);
             } catch (err) {
                 if (axios.isCancel(err)) return;
-
-                if (err.response) {
-                    setError(
-                        err.response.data?.message ||
-                        `server error: ${err.response.status}`,
-                    );
-                } else if (err.request) {
-                    setError("Unable to connect to the server. Please try again later.");
-                } else {
-                    setError(err.message);
-                }
+                setError(err.message)
             } finally {
                 if (!controller.signal.aborted) {
                     setIsLoading(false);
@@ -66,23 +57,15 @@ function App() {
         try {
             setDeletingId(id)
             setError(null)
-            const res = await axios.delete(`https://jsonplaceholder.typicode.com/users/${id}`)
-            console.log(res.data);
+            await api.delete(`/users/${id}`)
 
             setData((prev) => prev.filter(item => item.id !== id))
         } catch (err) {
-            if (err.response) {
-                setError(err.response.data?.message || `server error: ${err.response.status}`)
-            } else if (err.request) {
-                setError("Unable to connect to the server. Please try again later.")
-            } else {
-                setError(err.message)
-            }
+            setError(err.message)
         } finally {
             setDeletingId(null)
         }
     }
-
     if (isLoading) return <p>Loading...</p>;
     return (
         <div>
@@ -111,4 +94,5 @@ function App() {
         </div>
     );
 }
+
 export default App;
